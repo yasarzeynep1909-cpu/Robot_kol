@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Robot Kolu Kontrol Paneli</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@300;400;600;700&display=swap');
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg:        #0a0a0a;
+      --panel:     #111111;
+      --border:    #222222;
+      --accent:    #3a3a3a;
+      --track:     #1e1e1e;
+      --thumb:     #888888;
+      --thumb-h:   #bbbbbb;
+      --text:      #cccccc;
+      --text-dim:  #555555;
+      --text-head: #eeeeee;
+      --danger:    #c0392b;
+      --danger-h:  #e74c3c;
+      --bt-idle:   #2a2a2a;
+      --bt-conn:   #1a3a2a;
+      --bt-conn-t: #4caf82;
+      --mono:      'Share Tech Mono', monospace;
+      --sans:      'Inter', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px 64px;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 760px;
+      margin-bottom: 36px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+    }
+
+    header h1 {
+      font-family: var(--mono);
+      font-size: 1.3rem;
+      letter-spacing: 0.12em;
+      color: var(--text-head);
+      text-transform: uppercase;
+    }
+
+    header p {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Top action bar ── */
+    .action-bar {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      gap: 12px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      outline: none;
+    }
+
+    /* Bluetooth button */
+    #btnBt {
+      background: var(--bt-idle);
+      color: var(--text);
+      border-color: var(--accent);
+      flex: 1;
+      min-width: 180px;
+    }
+    #btnBt:hover {
+      background: var(--accent);
+      border-color: #555;
+    }
+    #btnBt.connected {
+      background: var(--bt-conn);
+      border-color: var(--bt-conn-t);
+      color: var(--bt-conn-t);
+    }
+
+    /* Emergency close */
+    #btnClose {
+      background: #1a0808;
+      color: #cc4444;
+      border-color: #4a1111;
+      flex: 1;
+      min-width: 180px;
+    }
+    #btnClose:hover {
+      background: #2a0d0d;
+      border-color: var(--danger-h);
+      color: var(--danger-h);
+    }
+    #btnClose:active {
+      background: #3a0000;
+    }
+
+    /* Icon dots */
+    .ico {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .ico-bt   { background: #888; border: 1px solid #aaa; }
+    .ico-bt.connected { background: var(--bt-conn-t); border-color: var(--bt-conn-t); box-shadow: 0 0 6px var(--bt-conn-t); }
+    .ico-stop { background: var(--danger); border: 1px solid #e74c3c; }
+
+    /* ── Motor cards ── */
+    .motors {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .motor-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px 24px 22px;
+      position: relative;
+      transition: border-color 0.2s;
+    }
+    .motor-card:hover {
+      border-color: var(--accent);
+    }
+
+    .motor-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .motor-id {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .motor-name {
+      font-family: var(--sans);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-head);
+      margin-top: 2px;
+    }
+
+    .motor-desc {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .degree-display {
+      font-family: var(--mono);
+      font-size: 1.6rem;
+      font-weight: 400;
+      color: var(--text-head);
+      min-width: 80px;
+      text-align: right;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Slider row ── */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .range-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      min-width: 26px;
+      text-align: center;
+    }
+
+    /* Custom range input */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--track);
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+      position: relative;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 4px;
+      background: linear-gradient(to right, var(--thumb) 0%, var(--thumb) var(--pct, 50%), var(--track) var(--pct, 50%));
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      border-radius: 4px;
+      background: var(--track);
+    }
+    input[type="range"]::-moz-range-progress {
+      height: 4px;
+      border-radius: 4px;
+      background: var(--thumb);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--thumb);
+      border: 2px solid #666;
+      margin-top: -7px;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: var(--thumb-h);
+      box-shadow: 0 0 0 4px rgba(150,150,150,0.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--thumb);
+      border: 2px solid #666;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    input[type="range"]::-moz-range-thumb:hover {
+      background: var(--thumb-h);
+    }
+
+    /* tick marks below slider */
+    .tick-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      padding: 0 0px;
+    }
+    .tick-row span {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--text-dim);
+    }
+
+    /* ── Status bar ── */
+    .status-bar {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 32px;
+      padding: 12px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #444;
+      flex-shrink: 0;
+    }
+    .status-dot.active { background: #4caf82; box-shadow: 0 0 5px #4caf82; }
+
+    /* ── Footer ── */
+    footer {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      font-family: var(--mono);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* ── Close animation ── */
+    @keyframes pulse-red {
+      0%   { box-shadow: 0 0 0 0 rgba(192,57,43,0.5); }
+      70%  { box-shadow: 0 0 0 8px rgba(192,57,43,0); }
+      100% { box-shadow: 0 0 0 0 rgba(192,57,43,0); }
+    }
+    #btnClose.closing {
+      animation: pulse-red 0.5s ease-out 2;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>&#9632; Robot Kolu — Kontrol Paneli</h1>
+    <p>Bluetooth üzerinden motor açılarını kontrol edin</p>
+  </header>
+
+  <!-- Action Buttons -->
+  <div class="action-bar">
+    <button class="btn" id="btnBt" onclick="toggleBluetooth()">
+      <span class="ico ico-bt" id="btDot"></span>
+      <span id="btLabel">BLUETOOTH BAĞLAN</span>
+    </button>
+
+    <button class="btn" id="btnClose" onclick="emergencyClose()">
+      <span class="ico ico-stop"></span>
+      KOLU KAPAT (15°)
+    </button>
+  </div>
+
+  <!-- Motor Cards -->
+  <div class="motors">
+
+    <!-- M1: Base -->
+    <div class="motor-card">
+      <div class="motor-header">
+        <div>
+          <div class="motor-id">M1 · TABAN</div>
+          <div class="motor-name">Taban Rotasyonu</div>
+          <div class="motor-desc">360° — Yatay düzlem dönüşü</div>
+        </div>
+        <div class="degree-display" id="val-m1">180°</div>
+      </div>
+      <div class="slider-row">
+        <span class="range-label">0°</span>
+        <input type="range" id="m1" min="0" max="360" value="180"
+               oninput="updateMotor('m1', this.value)" />
+        <span class="range-label">360°</span>
+      </div>
+      <div class="tick-row">
+        <span>0</span><span>90</span><span>180</span><span>270</span><span>360</span>
+      </div>
+    </div>
+
+    <!-- M2: Shoulder -->
+    <div class="motor-card">
+      <div class="motor-header">
+        <div>
+          <div class="motor-id">M2 · OMUZ</div>
+          <div class="motor-name">Omuz Eklemi</div>
+          <div class="motor-desc">180° — İleri / geri hareketi</div>
+        </div>
+        <div class="degree-display" id="val-m2">90°</div>
+      </div>
+      <div class="slider-row">
+        <span class="range-label">0°</span>
+        <input type="range" id="m2" min="0" max="180" value="90"
+               oninput="updateMotor('m2', this.value)" />
+        <span class="range-label">180°</span>
+      </div>
+      <div class="tick-row">
+        <span>0</span><span>45</span><span>90</span><span>135</span><span>180</span>
+      </div>
+    </div>
+
+    <!-- M3: Elbow -->
+    <div class="motor-card">
+      <div class="motor-header">
+        <div>
+          <div class="motor-id">M3 · DİRSEK</div>
+          <div class="motor-name">Dirsek Eklemi</div>
+          <div class="motor-desc">180° — Alt kol bükülmesi</div>
+        </div>
+        <div class="degree-display" id="val-m3">90°</div>
+      </div>
+      <div class="slider-row">
+        <span class="range-label">0°</span>
+        <input type="range" id="m3" min="0" max="180" value="90"
+               oninput="updateMotor('m3', this.value)" />
+        <span class="range-label">180°</span>
+      </div>
+      <div class="tick-row">
+        <span>0</span><span>45</span><span>90</span><span>135</span><span>180</span>
+      </div>
+    </div>
+
+    <!-- M4: Gripper -->
+    <div class="motor-card">
+      <div class="motor-header">
+        <div>
+          <div class="motor-id">M4 · KLİPS</div>
+          <div class="motor-name">Tutucu / Klips</div>
+          <div class="motor-desc">180° — Tutma / bırakma</div>
+        </div>
+        <div class="degree-display" id="val-m4">90°</div>
+      </div>
+      <div class="slider-row">
+        <span class="range-label">0°</span>
+        <input type="range" id="m4" min="0" max="180" value="90"
+               oninput="updateMotor('m4', this.value)" />
+        <span class="range-label">180°</span>
+      </div>
+      <div class="tick-row">
+        <span>0</span><span>45</span><span>90</span><span>135</span><span>180</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">BAĞLANTI YOK — Bluetooth cihazı bağlayın</span>
+  </div>
+
+  <footer>
+    <span>ROBOT KOL KONTROLCÜSÜ v1.0</span>
+    <span id="footerTime">--:--:--</span>
+  </footer>
+
+  <script>
+    // ── State ──────────────────────────────────────────────
+    const state = { m1: 180, m2: 90, m3: 90, m4: 90 };
+    let btDevice = null;
+    let btChar   = null;
+    let connected = false;
+
+    // ── Clock ──────────────────────────────────────────────
+    function tick() {
+      const now = new Date();
+      document.getElementById('footerTime').textContent =
+        now.toLocaleTimeString('tr-TR');
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    // ── Update motor value & slider fill ──────────────────
+    function updateMotor(id, value) {
+      const v = parseInt(value);
+      state[id] = v;
+      document.getElementById('val-' + id).textContent = v + '°';
+      updateSliderFill(document.getElementById(id));
+      sendBT();
+    }
+
+    function updateSliderFill(input) {
+      const min = parseFloat(input.min);
+      const max = parseFloat(input.max);
+      const val = parseFloat(input.value);
+      const pct = ((val - min) / (max - min)) * 100;
+      input.style.setProperty('--pct', pct + '%');
+    }
+
+    // Init fills
+    document.querySelectorAll('input[type="range"]').forEach(el => {
+      updateSliderFill(el);
+    });
+
+    // ── Bluetooth ──────────────────────────────────────────
+    async function toggleBluetooth() {
+      if (connected) {
+        disconnectBT();
+        return;
+      }
+
+      setStatus('Cihaz aranıyor…', false);
+
+      try {
+        // Request BT device — adjust filters for your Arduino/ESP32 service UUID
+        btDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb'] // HC-05 / BLE UART
+        });
+
+        btDevice.addEventListener('gattserverdisconnected', onBtDisconnect);
+
+        const server  = await btDevice.gatt.connect();
+        const service = await server.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
+        btChar        = await service.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb');
+
+        connected = true;
+        setStatus('BAĞLANDI — ' + btDevice.name, true);
+        setBtButton(true);
+
+      } catch (err) {
+        setStatus('HATA: ' + err.message, false);
+        btDevice = null; btChar = null;
+      }
+    }
+
+    function disconnectBT() {
+      if (btDevice && btDevice.gatt.connected) {
+        btDevice.gatt.disconnect();
+      }
+      onBtDisconnect();
+    }
+
+    function onBtDisconnect() {
+      connected = false;
+      btChar = null;
+      setStatus('BAĞLANTI KESİLDİ — Bluetooth cihazı bağlayın', false);
+      setBtButton(false);
+    }
+
+    function setBtButton(isConn) {
+      const btn  = document.getElementById('btnBt');
+      const dot  = document.getElementById('btDot');
+      const lbl  = document.getElementById('btLabel');
+      if (isConn) {
+        btn.classList.add('connected');
+        dot.classList.add('connected');
+        lbl.textContent = 'BAĞLANTI KES';
+      } else {
+        btn.classList.remove('connected');
+        dot.classList.remove('connected');
+        lbl.textContent = 'BLUETOOTH BAĞLAN';
+      }
+    }
+
+    // ── Send data over BT ──────────────────────────────────
+    // Format: M1:180,M2:90,M3:90,M4:90\n
+    function sendBT() {
+      if (!connected || !btChar) return;
+      const cmd = `M1:${state.m1},M2:${state.m2},M3:${state.m3},M4:${state.m4}\n`;
+      const enc = new TextEncoder().encode(cmd);
+      btChar.writeValue(enc).catch(e => console.warn('BT write error:', e));
+    }
+
+    // ── Emergency close ────────────────────────────────────
+    function emergencyClose() {
+      const targets = { m1: 15, m2: 15, m3: 15, m4: 15 };
+      const duration = 600; // ms total animation
+      const steps    = 30;
+      const interval = duration / steps;
+
+      const startVals = { ...state };
+      let step = 0;
+
+      // Pulse animation on button
+      const btn = document.getElementById('btnClose');
+      btn.classList.add('closing');
+      setTimeout(() => btn.classList.remove('closing'), 1100);
+
+      const timer = setInterval(() => {
+        step++;
+        const progress = step / steps;
+        const ease = 1 - Math.pow(1 - progress, 3); // cubic ease-out
+
+        Object.keys(targets).forEach(id => {
+          const start  = startVals[id];
+          const target = targets[id];
+          const value  = Math.round(start + (target - start) * ease);
+
+          state[id] = value;
+          const input = document.getElementById(id);
+          input.value = value;
+          document.getElementById('val-' + id).textContent = value + '°';
+          updateSliderFill(input);
+        });
+
+        sendBT();
+
+        if (step >= steps) {
+          clearInterval(timer);
+          setStatus('KOL KAPATILDI — Tüm motorlar 15°\'ye ayarlandı', connected);
+        }
+      }, interval);
+    }
+
+    // ── Status helpers ─────────────────────────────────────
+    function setStatus(msg, active) {
+      document.getElementById('statusText').textContent = msg;
+      const dot = document.getElementById('statusDot');
+      dot.className = 'status-dot' + (active ? ' active' : '');
+    }
+  </script>
+</body>
+</html>
